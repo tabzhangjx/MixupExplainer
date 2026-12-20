@@ -11,11 +11,25 @@ Jiaxing Zhang · Dongsheng Luo · Hua Wei
 <a href="#installation"><img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB"></a>
 <a href="#installation"><img alt="PyTorch 2.5.1" src="https://img.shields.io/badge/PyTorch-2.5.1-EE4C2C"></a>
 
-<a href="https://doi.org/10.1145/3580305.3599435">Paper</a> · <a href="https://tabzhangjx.github.io/projects/mixupexplainer/">Project page</a> · <a href="#quick-start">Quick start</a> · <a href="#experiments">Experiments</a> · <a href="#citation">Citation</a>
+<a href="https://doi.org/10.1145/3580305.3599435">Paper</a> · <a href="https://tabzhangjx.github.io/MixupExplainer/">Project page</a> · <a href="#quick-start">Quick start</a> · <a href="#experiments">Experiments</a> · <a href="#citation">Citation</a>
 
 </div>
 
 A subgraph alone can be very different from the graphs used to train a predictor. MixupExplainer combines candidate edges from a target with background structure from a second graph. The explainer learns which edges preserve the target prediction under mixing.
+
+## Interactive project page
+
+[Explore the method](https://tabzhangjx.github.io/MixupExplainer/#idea) · [Compare published results](https://tabzhangjx.github.io/MixupExplainer/#results) · [Build a command](https://tabzhangjx.github.io/MixupExplainer/#code) · [Download the comparison CSV](https://tabzhangjx.github.io/MixupExplainer/results.csv)
+
+The [CPU check](https://tabzhangjx.github.io/MixupExplainer/cpu-check.csv) pairs seeds 7, 17 and 27 for one explainer epoch. It tests the code path independently of the published benchmark. After installing the dependencies, run the [check script](examples/project_check.py) from the repository root.
+
+```bash
+python examples/project_check.py
+```
+
+The command uses the bundled BA-2motifs predictor and its first 24 explanation targets.
+
+The static site lives on the [gh-pages branch](https://github.com/tabzhangjx/MixupExplainer/tree/gh-pages).
 
 ## Installation
 
