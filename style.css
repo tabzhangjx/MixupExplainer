@@ -161,7 +161,7 @@ h3{font-size:23px;letter-spacing:-.035em;line-height:1.28;font-weight:800}
 .steps article{border-top:1px solid var(--line);padding-top:22px}
 .steps span{display:inline-grid;place-items:center;border-radius:50%;width:28px;height:28px;background:var(--tint);color:var(--deep);font:700 14px var(--mono);margin-bottom:13px}
 .steps h3{font-size:20px}
-.steps p,.detail p,.resources p,.formula p,.limit p{font-size:16px;line-height:1.7}
+.steps p,.detail p,.resources p,.limit p{font-size:16px;line-height:1.7}
 .steps p,.detail p,.resources p{margin-top:12px}
 .diagram button{width:100%;border:1px solid var(--line);border-radius:15px;display:block;padding:28px;position:relative;cursor:zoom-in}
 .diagram button:hover{border-color:var(--accent)}
@@ -169,8 +169,7 @@ h3{font-size:23px;letter-spacing:-.035em;line-height:1.28;font-weight:800}
 .diagram img{display:block;max-width:100%;max-height:400px;width:auto;height:auto;margin:auto}
 .diagram figcaption,.chartnote{font-size:13px;line-height:1.6;color:var(--muted);padding-top:13px}
 .diagram figcaption{text-align:center}
-.formula,.limit{margin-top:34px;display:grid;grid-template-columns:1fr 1.6fr;align-items:center;gap:30px;border-radius:13px;background:var(--tint);padding:30px 34px}
-.formula div{font:italic 24px/1.45 Georgia,serif;text-align:center;color:var(--deep)}
+.limit{margin-top:34px;display:grid;grid-template-columns:1fr 1.6fr;align-items:center;gap:30px;border-radius:13px;background:var(--tint);padding:30px 34px}
 
 .band{background:var(--soft);border-block:1px solid #e7ecf3}
 .chart{background:white;border:1px solid var(--line);padding:34px 40px 25px;margin-top:43px;border-radius:17px;box-shadow:0 4px 16px #0d224204}
@@ -269,7 +268,6 @@ body:has(dialog[open]){overflow:hidden}
 .top{gap:28px}
 nav{gap:24px}
 .resultrow{grid-template-columns:160px 65px 1fr 65px 85px;gap:13px}
-.formula{grid-template-columns:1fr 1.45fr}
 .chart{padding:28px}
 .segment button{padding:8px 13px}
 .resources{gap:5%}
@@ -296,8 +294,6 @@ nav{gap:17px}
 .steps article{display:grid;grid-template-columns:auto 1fr;gap:8px 15px;padding-top:18px}
 .steps p{margin:0;grid-column:2}
 .steps span{margin:0}
-.formula{display:block;padding:24px}
-.formula div{margin-bottom:12px}
 .resources{gap:35px}
 .chart{margin-top:26px;padding:21px}
 .resultrow{grid-template-columns:140px 56px 1fr 56px 82px;gap:13px;font-size:13px}
@@ -345,14 +341,12 @@ h1{font-size:clamp(34px,10.45vw,62px);margin:17px 0 10px}
 .controls output{min-width:auto}
 .chapter,.citation .chapter{padding:48px 0}
 #demo figcaption{min-height:75px;font-size:12.5px}
-.chapterintro p,.resources p,.formula p,.limit p,.steps p,.detail p,.take{font-size:15px}
+.chapterintro p,.resources p,.limit p,.steps p,.detail p,.take{font-size:15px}
 .label{margin-bottom:16px}
 .steps h3{font-size:19px}
 .diagram button{padding:9px}
 .diagram button .icon{top:3px;right:3px;padding:4px;width:14px;height:14px}
 .diagram figcaption{font-size:12px}
-.formula{padding:18px}
-.formula div{font-size:21px}
 
 .blocktop,.charthead,.chartnote{align-items:start;flex-direction:column;gap:12px}
 .chart{padding:18px 14px;border-radius:13px}
@@ -479,3 +473,75 @@ nav{gap:13px}
 #other summary{padding:7px;font-size:12px;gap:3px}
 #theme{width:30px}
 }
+
+/* Mathematical formulation and worked example */
+#math{margin-top:62px;border-top:1px solid var(--line);padding-top:42px}
+.math-pair,.math-proof{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:6%;align-items:center}
+#math h3{font-size:clamp(25px,2.4vw,35px);letter-spacing:-.045em;margin-bottom:16px;text-wrap:balance}
+#math p{font-size:16px;line-height:1.7}
+#math math{font-family:"Cambria Math","STIX Two Math",math,serif;font-size:clamp(20px,2vw,26px);margin:27px auto;color:var(--deep)}
+#math sup,#math sub{font:inherit;font-size:.75em;padding:0;color:inherit}
+.math-example{background:var(--tint);border-radius:16px;padding:25px 29px;color:var(--deep)}
+.math-example .eyebrow{font-size:11px;letter-spacing:1.4px}
+#math .math-example p{font-size:14px;line-height:1.6}
+.math-readings{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:19px 0 12px;font-size:13px;font-weight:700}
+.math-readings span:before{content:"";display:inline-block;width:16px;border-top:3px solid currentColor;vertical-align:middle;margin-right:7px}
+.math-readings span+span,.math-plot .second{color:var(--muted)}
+.math-readings span+span:before{border-top-style:dashed}
+.math-readings strong{display:block;font:600 23px/1.35 var(--mono);color:var(--ink);margin-top:4px}
+.math-plot{position:relative;margin:0 10px 0 30px}
+.math-plot svg{display:block;width:100%;height:100px;overflow:visible}
+.math-plot path{stroke:currentColor;vector-effect:non-scaling-stroke;fill:none;stroke-width:2.6;stroke-linecap:round}
+.math-plot .second path{stroke-dasharray:5 6;stroke-width:2}
+.math-plot line{stroke:var(--muted);opacity:.24;vector-effect:non-scaling-stroke}
+.math-plot .cursor{opacity:.7;stroke-dasharray:3 3}
+.math-plot small{position:absolute;right:calc(100% + 10px);transform:translateY(-50%);font:11px var(--mono);color:var(--muted)}
+.math-plot i{position:absolute;height:11px;width:11px;border-radius:50%;background:currentColor;border:2px solid var(--tint);transform:translate(-50%,-50%)}
+.math-plot i:last-child{border-radius:3px}
+.math-example input{display:block;width:calc(100% - 24px);margin:11px 2px 7px 22px;height:32px;accent-color:var(--accent)}
+.math-example .math-control{display:flex;justify-content:space-between;gap:5px;align-items:baseline;color:var(--ink);font-size:14px;font-weight:700}
+.math-example output{min-width:0;font-size:16px}
+.math-note{margin-top:30px;border-block:1px solid var(--line)}
+.math-note summary{font-weight:700;color:var(--deep);font-size:16px;gap:20px;justify-content:space-between;padding:18px 0}
+.math-proof{align-items:start;padding:8px 0 24px}
+.math-proof h4{margin:0 0 10px;font-size:19px;letter-spacing:-.03em}
+#math .math-proof p{font-size:15px}
+#math .math-proof math{font-size:clamp(18px,1.65vw,21px);margin:21px auto;color:var(--ink)}
+.math-links{display:flex;gap:12px 23px;flex-wrap:wrap;margin-top:20px;align-items:center;color:var(--muted);font-size:14px}
+.math-links a{font-weight:700;color:var(--deep)}
+.math-links a:hover{text-decoration:underline;text-underline-offset:4px}
+.math-links a .icon{width:15px;margin-left:4px}
+@media(max-width:990px){
+  .math-pair,.math-proof{gap:4%}
+  .math-example{padding:22px}
+}
+@media(max-width:880px){
+  .math-pair,.math-proof{grid-template-columns:1fr;gap:26px}
+  .math-example{padding:24px 28px}
+  #math{margin-top:42px;padding-top:34px}
+  #math p{max-width:70ch}
+  #math math{font-size:23px}
+  #math .math-proof math{font-size:20px}
+}
+@media(max-width:750px) and (min-width:691px){
+  .top nav{gap:10px;font-size:12px}
+  .top{column-gap:8px}
+}
+@media(max-width:690px){
+  #math math{font-size:clamp(18px,5.6vw,23px);margin:20px auto}
+  #math .math-proof math{font-size:clamp(17px,4.85vw,20px)}
+  [data-project=llm] #math .math-proof math{font-size:clamp(14px,4.4vw,20px)}
+  #math p,.math-note summary{font-size:15px}
+  .math-readings{font-size:12px}
+  .math-readings strong{font-size:21px}
+  .math-example{padding:20px}
+  .math-links{font-size:13px;gap:12px 18px}
+}
+@media(max-width:380px){
+  .math-example{padding:18px 14px}
+  .math-readings{gap:7px;font-size:11px}
+  .math-readings span:before{width:12px;margin-right:5px}
+  .math-example .math-control{font-size:13px}
+  .top nav{font-size:12px;gap:5px}
+}
+@media print{.math-example input{display:none}.math-example,#math math{break-inside:avoid}}
