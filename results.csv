@@ -1,0 +1,13 @@
+Dataset,Baseline,Mean,SD,Method,Mean,SD,Unit,Source
+BA-Shapes,PGExplainer,0.999,0.001,With MixupExplainer,0.999,0.001,AUROC,Table 1
+BA-Community,PGExplainer,0.829,0.040,With MixupExplainer,0.955,0.017,AUROC,Table 1
+Tree-Circles,PGExplainer,0.762,0.014,With MixupExplainer,0.774,0.004,AUROC,Table 1
+Tree-Grid,PGExplainer,0.679,0.008,With MixupExplainer,0.712,0.000,AUROC,Table 1
+BA-2motifs,PGExplainer,0.679,0.043,With MixupExplainer,0.920,0.031,AUROC,Table 1
+MUTAG,PGExplainer,0.843,0.084,With MixupExplainer,0.871,0.079,AUROC,Table 1
+BA-Shapes,GNNExplainer,0.884,0.002,With MixupExplainer,0.890,0.004,AUROC,Table 1
+BA-Community,GNNExplainer,0.682,0.004,With MixupExplainer,0.788,0.006,AUROC,Table 1
+Tree-Circles,GNNExplainer,0.683,0.009,With MixupExplainer,0.690,0.014,AUROC,Table 1
+Tree-Grid,GNNExplainer,0.379,0.001,With MixupExplainer,0.501,0.003,AUROC,Table 1
+BA-2motifs,GNNExplainer,0.660,0.006,With MixupExplainer,0.869,0.004,AUROC,Table 1
+MUTAG,GNNExplainer,0.539,0.002,With MixupExplainer,0.612,0.043,AUROC,Table 1

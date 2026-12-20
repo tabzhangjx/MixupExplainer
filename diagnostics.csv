@@ -1,0 +1,7 @@
+Dataset,Cosine · isolated,Cosine · mixed,Distance · isolated,Distance · mixed
+BA-Shapes,0.574,0.940,1.30,0.440
+BA-Community,0.483,0.644,1.31,1.10
+Tree-Circles,0.962,0.953,0.213,0.211
+Tree-Grid,0.629,0.810,0.921,0.582
+BA-2motifs,0.579,0.901,1.32,0.587
+MUTAG,0.775,0.852,1.07,0.816
