@@ -1,11 +1,14 @@
-import os
 import json
-import torch
+import os
+
 import numpy as np
-from torch_geometric.data import Data, DataLoader
+import torch
+from torch_geometric.data import Data
+from torch_geometric.loader import DataLoader
 
 from ExplanationEvaluation.datasets.dataset_loaders import load_dataset
 from ExplanationEvaluation.models.model_selector import model_selector
+from ExplanationEvaluation.paths import OUTPUT_ROOT
 
 
 def create_data_list(graphs, features, labels, mask):
@@ -74,7 +77,7 @@ def evaluate(out, labels):
 def store_checkpoint(paper, dataset, model, train_acc, val_acc, test_acc, epoch=-1):
     """
     Store the model weights at a predifined location.
-    :param paper: str, the paper 
+    :param paper: str, the paper
     :param dataset: str, the dataset
     :param model: the model who's parameters we whish to save
     :param train_acc: training accuracy obtained by the model
@@ -83,11 +86,13 @@ def store_checkpoint(paper, dataset, model, train_acc, val_acc, test_acc, epoch=
     :param epoch: the current epoch of the training process
     :retunrs: None
     """
-    save_dir = f"./checkpoints/{paper}/{dataset}"
-    checkpoint = {'model_state_dict': model.state_dict(),
-                  'train_acc': train_acc,
-                  'val_acc': val_acc,
-                  'test_acc': test_acc}
+    save_dir = OUTPUT_ROOT / f"checkpoints/{paper}/{dataset}"
+    checkpoint = {
+        "model_state_dict": model.state_dict(),
+        "train_acc": train_acc,
+        "val_acc": val_acc,
+        "test_acc": test_acc,
+    }
     if not os.path.isdir(save_dir):
         os.makedirs(save_dir)
 
@@ -101,7 +106,7 @@ def load_best_model(best_epoch, paper, dataset, model, eval_enabled):
     """
     Load the model parameters from a checkpoint into a model
     :param best_epoch: the epoch which obtained the best result. use -1 to chose the "best model"
-    :param paper: str, the paper 
+    :param paper: str, the paper
     :param dataset: str, the dataset
     :param model: the model who's parameters overide
     :param eval_enabled: wheater to activate evaluation mode on the model or not
@@ -109,12 +114,21 @@ def load_best_model(best_epoch, paper, dataset, model, eval_enabled):
     """
     print(best_epoch)
     if best_epoch == -1:
-        checkpoint = torch.load(f"./checkpoints/{paper}/{dataset}/best_model")
+        checkpoint = torch.load(
+            OUTPUT_ROOT / f"checkpoints/{paper}/{dataset}/best_model",
+            map_location="cpu",
+            weights_only=True,
+        )
     else:
-        checkpoint = torch.load(f"./checkpoints/{paper}/{dataset}/model_{best_epoch}")
-    model.load_state_dict(checkpoint['model_state_dict'])
+        checkpoint = torch.load(
+            OUTPUT_ROOT / f"checkpoints/{paper}/{dataset}/model_{best_epoch}",
+            map_location="cpu",
+            weights_only=True,
+        )
+    model.load_state_dict(checkpoint["model_state_dict"])
 
-    if eval_enabled: model.eval()
+    if eval_enabled:
+        model.eval()
 
     return model
 
@@ -131,37 +145,40 @@ def train_node(_dataset, _paper, args):
 
     x = torch.tensor(features)
     edge_index = torch.tensor(graph)
-    labels = torch.tensor(labels)
+    labels = torch.tensor(labels, dtype=torch.long)
 
     # Define graph
     print(model)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
     criterion = torch.nn.CrossEntropyLoss()
 
-    best_val_acc = 0.0
+    best_val_acc = -1.0
     best_epoch = 0
 
     for epoch in range(0, args.epochs):
         model.train()
         optimizer.zero_grad()
-        out = model(x, edge_index)
+        out, _ = model(x, edge_index)
         loss = criterion(out[train_mask], labels[train_mask])
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip_max)
         optimizer.step()
 
-        if args.eval_enabled: model.eval()
+        if args.eval_enabled:
+            model.eval()
         with torch.no_grad():
-            out = model(x, edge_index)
+            out, _ = model(x, edge_index)
 
         # Evaluate train
         train_acc = evaluate(out[train_mask], labels[train_mask])
         test_acc = evaluate(out[test_mask], labels[test_mask])
         val_acc = evaluate(out[val_mask], labels[val_mask])
 
-        print(f"Epoch: {epoch}, train_acc: {train_acc:.4f}, val_acc: {val_acc:.4f}, train_loss: {loss:.4f}")
+        print(
+            f"Epoch: {epoch}, train_acc: {train_acc:.4f}, val_acc: {val_acc:.4f}, train_loss: {loss:.4f}"
+        )
 
-        if val_acc > best_val_acc: # New best results
+        if val_acc > best_val_acc:  # New best results
             print("Val improved")
             best_val_acc = val_acc
             best_epoch = epoch
@@ -171,7 +188,7 @@ def train_node(_dataset, _paper, args):
             break
 
     model = load_best_model(best_epoch, _paper, _dataset, model, args.eval_enabled)
-    out = model(x, edge_index)
+    out, _ = model(x, edge_index)
 
     # Train eval
     train_acc = evaluate(out[train_mask], labels[train_mask])
@@ -207,7 +224,7 @@ def train_graph(_dataset, _paper, args):
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
     criterion = torch.nn.CrossEntropyLoss()
 
-    best_val_acc = 0.0
+    best_val_acc = -1.0
     best_epoch = 0
 
     for epoch in range(0, args.epochs):
@@ -229,17 +246,17 @@ def train_graph(_dataset, _paper, args):
             loss = 0
             for data in train_loader:
                 out, _ = model(data.x, data.edge_index, data.batch)
-                loss += criterion(out, data.y)
+                loss += criterion(out, data.y) * data.y.numel()
                 preds = out.argmax(dim=1)
                 train_sum += (preds == data.y).sum()
             train_acc = int(train_sum) / int(len(train_set))
-            train_loss = float(loss) / int(len(train_loader))
+            train_loss = float(loss) / len(train_set)
 
-            eval_data = next(iter(test_loader)) # Loads all test samples
+            eval_data = next(iter(test_loader))  # Loads all test samples
             out, _ = model(eval_data.x, eval_data.edge_index, eval_data.batch)
             test_acc = evaluate(out, eval_data.y)
 
-            eval_data = next(iter(val_loader)) # Loads all eval samples
+            eval_data = next(iter(val_loader))  # Loads all eval samples
             out, _ = model(eval_data.x, eval_data.edge_index, eval_data.batch)
             val_acc = evaluate(out, eval_data.y)
 
@@ -247,8 +264,10 @@ def train_graph(_dataset, _paper, args):
             out, _ = model(eval_data.x, eval_data.edge_index, eval_data.batch)
             val_gt_acc = evaluate(out, eval_data.y)
 
-        print(f"Epoch: {epoch}, train_acc: {train_acc:.4f}, val_acc: {val_acc:.4f}, val_gt_acc: {val_gt_acc:.4f}, "
-              f"train_loss: {loss:.4f}")
+        print(
+            f"Epoch: {epoch}, train_acc: {train_acc:.4f}, val_acc: {val_acc:.4f}, val_gt_acc: {val_gt_acc:.4f}, "
+            f"train_loss: {train_loss:.4f}"
+        )
 
         if val_acc > best_val_acc:  # New best results
             print("Val improved")
@@ -292,7 +311,9 @@ def train_graph(_dataset, _paper, args):
     val_ebd_1 = val_ebd_1.detach().tolist()
 
     res = [val_ebd, val_ebd_1]
-    with open('./results/val_embedding_classification.json', 'w') as f:
+    result_dir = OUTPUT_ROOT / "results"
+    result_dir.mkdir(exist_ok=True, parents=True)
+    with (result_dir / "val_embedding_classification.json").open("w") as f:
         f.write(json.dumps(res))
 
     store_checkpoint(_paper, _dataset, model, train_acc, val_acc, test_acc)

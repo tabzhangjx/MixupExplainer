@@ -1,10 +1,12 @@
-import torch
 import os
 
-from ExplanationEvaluation.models.GNN_paper import NodeGCN as GNN_NodeGCN
+import torch
+
 from ExplanationEvaluation.models.GNN_paper import GraphGCN as GNN_GraphGCN
-from ExplanationEvaluation.models.PG_paper import NodeGCN as PG_NodeGCN
+from ExplanationEvaluation.models.GNN_paper import NodeGCN as GNN_NodeGCN
 from ExplanationEvaluation.models.PG_paper import GraphGCN as PG_GraphGCN
+from ExplanationEvaluation.models.PG_paper import NodeGCN as PG_NodeGCN
+
 
 def string_to_model(paper, dataset):
     """
@@ -14,13 +16,13 @@ def string_to_model(paper, dataset):
     :returns: torch.nn.module models
     """
     if paper == "GNN":
-        if dataset in ['syn1']:
+        if dataset in ["syn1"]:
             return GNN_NodeGCN(10, 4)
-        elif dataset in ['syn2']:
+        elif dataset in ["syn2"]:
             return GNN_NodeGCN(10, 8)
-        elif dataset in ['syn3']:
+        elif dataset in ["syn3"]:
             return GNN_NodeGCN(10, 2)
-        elif dataset in ['syn4']:
+        elif dataset in ["syn4"]:
             return GNN_NodeGCN(10, 2)
         elif dataset == "ba2":
             return GNN_GraphGCN(10, 2)
@@ -29,13 +31,13 @@ def string_to_model(paper, dataset):
         else:
             raise NotImplementedError
     elif paper == "PG":
-        if dataset in ['syn1']:
+        if dataset in ["syn1"]:
             return PG_NodeGCN(10, 4)
-        elif dataset in ['syn2']:
+        elif dataset in ["syn2"]:
             return PG_NodeGCN(10, 8)
-        elif dataset in ['syn3']:
+        elif dataset in ["syn3"]:
             return PG_NodeGCN(10, 2)
-        elif dataset in ['syn4']:
+        elif dataset in ["syn4"]:
             return PG_NodeGCN(10, 2)
         elif dataset == "ba2":
             return PG_GraphGCN(10, 2)
@@ -59,7 +61,9 @@ def get_pretrained_path(paper, dataset):
     return path
 
 
-def model_selector(paper, dataset, pretrained=True, return_checkpoint=False):
+def model_selector(
+    paper, dataset, pretrained=True, return_checkpoint=False, *, checkpoint_path=None
+):
     """
     Given a paper and dataset loads accociated model.
     :param paper: the paper who's classification model we want to use.
@@ -70,23 +74,23 @@ def model_selector(paper, dataset, pretrained=True, return_checkpoint=False):
     """
     model = string_to_model(paper, dataset)
     if pretrained:
-        path = get_pretrained_path(paper, dataset)
-        checkpoint = torch.load(path)
+        path = checkpoint_path or get_pretrained_path(paper, dataset)
+        checkpoint = torch.load(path, map_location="cpu", weights_only=True)
         renamed_state_dict = {}
-        for key in checkpoint['model_state_dict']:
-            print(key)
-        for key in checkpoint['model_state_dict']:
-            if key.startswith('conv') and key.endswith('weight'):
-                new_key = key[:5] + '.lin' + key[-7:]
-                renamed_state_dict[new_key] = (checkpoint['model_state_dict'][key]).T
+        for key in checkpoint["model_state_dict"]:
+            if key.startswith("conv") and key.endswith(".weight") and ".lin." not in key:
+                new_key = key[:5] + ".lin" + key[-7:]
+                renamed_state_dict[new_key] = (checkpoint["model_state_dict"][key]).T
                 # renamed_state_dict[new_key] = (checkpoint['model_state_dict'][key]).T
             else:
-                renamed_state_dict[key] = checkpoint['model_state_dict'][key]
-        print(renamed_state_dict.keys())
+                renamed_state_dict[key] = checkpoint["model_state_dict"][key]
+
         model.load_state_dict(renamed_state_dict)
         # model.load_state_dict(checkpoint['model_state_dict'])
         # model.load_state_dict(checkpoint['model_state_dict'])
-        print(f"This model obtained: Train Acc: {checkpoint['train_acc']:.4f}, Val Acc: {checkpoint['val_acc']:.4f}, Test Acc: {checkpoint['test_acc']:.4f}.")
+        print(
+            f"This model obtained: Train Acc: {checkpoint['train_acc']:.4f}, Val Acc: {checkpoint['val_acc']:.4f}, Test Acc: {checkpoint['test_acc']:.4f}."
+        )
         if return_checkpoint:
             return model, checkpoint
     return model

@@ -1,21 +1,18 @@
-import random
-import time
 import json
 import os
+import random
 
-import torch
 import numpy as np
+import torch
 from tqdm import tqdm
 
 from ExplanationEvaluation.datasets.dataset_loaders import load_dataset
 from ExplanationEvaluation.datasets.ground_truth_loaders import load_dataset_ground_truth
 from ExplanationEvaluation.evaluation.AUCEvaluation import AUCEvaluation
 from ExplanationEvaluation.evaluation.EfficiencyEvaluation import EfficiencyEvluation
-from ExplanationEvaluation.explainers.GNNExplainer import GNNExplainer, MixUpGNNExplainer, MixUpSFTGNNExplainer, MixUpSFTGNNExplainer_no_dense
-from ExplanationEvaluation.explainers.PGExplainer import PGExplainer, MixUpPGExplainer, MixUpSFTPGExplainer
+from ExplanationEvaluation.explainers.registry import select_explainer
 from ExplanationEvaluation.models.model_selector import model_selector
-from ExplanationEvaluation.utils.plotting import plot
-from ExplanationEvaluation.explainers.SelfExplainer import SelfExplainer
+from ExplanationEvaluation.paths import OUTPUT_ROOT
 
 
 def get_classification_task(graphs):
@@ -36,56 +33,10 @@ def to_torch_graph(graphs, task):
     :param task: either 'node' or 'graph'
     :return: torch tensor
     """
-    if task == 'graph':
+    if task == "graph":
         return [torch.tensor(g) for g in graphs]
     else:
         return torch.tensor(graphs)
-
-
-def select_explainer(explainer, model, graphs, features, task, epochs, lr, reg_coefs, temp=None, sample_bias=None):
-    """
-    Select the explainer we which to use.
-    :param explainer: str, "PG" or "GNN"
-    :param model: graph classification model who's predictions we wish to explain.
-    :param graphs: the collections of edge_indices representing the graphs
-    :param features: the collcection of features for each node in the graphs.
-    :param task: str "node" or "graph"
-    :param epochs: amount of epochs to train our explainer
-    :param lr: learning rate used in the training of the explainer
-    :param reg_coefs: reguaization coefficients used in the loss. The first item in the tuple restricts the size of the explainations, the second rescticts the entropy matrix mask.
-    :param temp: the temperture parameters dictacting how we sample our random graphs.
-    :params sample_bias: the bias we add when sampling random graphs. 
-    """
-    if explainer == "PG":
-        return PGExplainer(model, graphs, features, task, epochs=epochs, lr=lr, reg_coefs=reg_coefs, temp=temp,
-                           sample_bias=sample_bias)
-    elif explainer == "MIXPG":
-        return MixUpPGExplainer(model, graphs, features, task, epochs=epochs, lr=lr, reg_coefs=reg_coefs, temp=temp,
-                                sample_bias=sample_bias)
-    elif explainer == 'MIXSFTPGE':
-        dense = False
-        if dense:
-            return MixUpSFTPGExplainer(model, graphs, features, task, epochs=epochs, lr=lr, reg_coefs=reg_coefs,
-                                       temp=temp,
-                                       sample_bias=sample_bias)
-        else:
-            return MixUpSFTPGExplainer(model, graphs, features, task, epochs=epochs, lr=lr, reg_coefs=reg_coefs,
-                                       temp=temp,
-                                       sample_bias=sample_bias)
-    elif explainer == "GNN":
-        return GNNExplainer(model, graphs, features, task, epochs=epochs, lr=lr, reg_coefs=reg_coefs)
-    elif explainer == 'MIXGNN':
-        return MixUpGNNExplainer(model, graphs, features, task, epochs=epochs, lr=lr, reg_coefs=reg_coefs)
-    elif explainer == 'MIXSFTGNN':
-        dense = False
-        if dense:
-            return MixUpSFTGNNExplainer(model, graphs, features, task, epochs=epochs, lr=lr, reg_coefs=reg_coefs)
-        else:
-            return MixUpSFTGNNExplainer_no_dense(model, graphs, features, task, epochs=epochs, lr=lr, reg_coefs=reg_coefs)
-    elif explainer == 'SE':
-        return SelfExplainer(model, graphs, features, task, epochs=epochs, lr=lr, reg_coefs=reg_coefs)
-    else:
-        raise NotImplementedError("Unknown explainer type")
 
 
 def run_experiment(inference_eval, auc_eval, explainer, indices):
@@ -126,7 +77,7 @@ def run_qualitative_experiment(explainer, indices, labels, config, explanation_l
     :param indices: indices on which we validate
     :param labels: predictions of the explainer
     :param config: dict holding which subgraphs to plot
-    :param explanation_labels: the ground truth labels 
+    :param explanation_labels: the ground truth labels
     """
     for idx in indices:
         while True:
@@ -147,29 +98,49 @@ def store_results(auc, auc_std, inf_time, checkpoint, config):
     :param checkpoint: the checkpoint of the explained model
     :param config: dict config
     """
-    results = {"AUC": auc,
-               "AUC std": auc_std,
-               "Inference time (ms)": inf_time}
+    results = {"AUC": auc, "AUC std": auc_std, "Inference time (ms)": inf_time}
 
-    model_res = {"Training Accuracy": checkpoint["train_acc"],
-                 "Validation Accuracy": checkpoint["val_acc"],
-                 "Test Accuracy": checkpoint["test_acc"], }
+    model_res = {
+        "Training Accuracy": checkpoint["train_acc"],
+        "Validation Accuracy": checkpoint["val_acc"],
+        "Test Accuracy": checkpoint["test_acc"],
+    }
 
-    explainer_params = {"Explainer": config.explainer,
-                        "Model": config.model,
-                        "Dataset": config.dataset}
+    explainer_params = {
+        "Explainer": config.explainer,
+        "Model": config.model,
+        "Dataset": config.dataset,
+    }
 
-    json_dict = {"Explainer parameters": explainer_params,
-                 "Results": results,
-                 "Trained model stats": model_res}
+    json_dict = {
+        "Explainer parameters": explainer_params,
+        "Run": {
+            key: getattr(config, key, None)
+            for key in (
+                "epochs",
+                "seeds",
+                "yita",
+                "checkpoint",
+                "lr",
+                "reg_size",
+                "reg_ent",
+                "temps",
+                "sample_bias",
+            )
+        },
+        "Results": results,
+        "Trained model stats": model_res,
+    }
 
-    save_dir = "./results"
+    save_dir = OUTPUT_ROOT / "results"
     os.makedirs(save_dir, exist_ok=True)
-    with open(f"./results/P_{config.explainer}_M_{config.model}_D_{config.dataset}_results.json", "w") as fp:
+    with open(
+        save_dir / f"P_{config.explainer}_M_{config.model}_D_{config.dataset}_results.json", "w"
+    ) as fp:
         json.dump(json_dict, fp, indent=4)
 
 
-def replication(config, extension=False, run_qual=False, results_store=True):
+def replication(config, extension=False, run_qual=False, results_store=True, *, limit=None):
     """
     Perform the replication study.
     First load a pre-trained model.
@@ -177,7 +148,7 @@ def replication(config, extension=False, run_qual=False, results_store=True):
     Followed by obtaining the generated explanations.
     And saving the obtained AUC score in a json file.
     :param config: a dict containing the config file values
-    :param extension: bool, wheter to use all indices 
+    :param extension: bool, wheter to use all indices
     """
     # Load complete dataset
     graphs, features, labels, _, _, test_mask = load_dataset(config.dataset)
@@ -188,32 +159,39 @@ def replication(config, extension=False, run_qual=False, results_store=True):
     graphs = to_torch_graph(graphs, task)
 
     # Load pretrained models
-    model, checkpoint = model_selector(config.model,
-                                       config.dataset,
-                                       pretrained=True,
-                                       return_checkpoint=True)
+    model, checkpoint = model_selector(
+        config.model,
+        config.dataset,
+        pretrained=True,
+        checkpoint_path=getattr(config, "checkpoint", None),
+        return_checkpoint=True,
+    )
     if config.eval_enabled:
         model.eval()
 
     # Get ground_truth for every node
     explanation_labels, indices = load_dataset_ground_truth(config.dataset)
-    if extension: indices = np.argwhere(test_mask).squeeze()
+    if extension:
+        indices = np.argwhere(test_mask).squeeze()
 
     indices = [i for i in indices]  # [:2]
-    print(indices)
+    if limit is not None:
+        indices = indices[:limit]
+    if len(set(indices)) < 2:
+        raise ValueError("Mixing requires two distinct explanation targets")
     # Get explainer
-    explainer = select_explainer(config.explainer,
-                                 model=model,
-                                 graphs=graphs,
-                                 features=features,
-                                 task=task,
-                                 epochs=config.epochs,
-                                 lr=config.lr,
-                                 reg_coefs=[config.reg_size,
-                                            config.reg_ent],
-                                 temp=config.temps,
-                                 sample_bias=config.sample_bias,
-                                 )
+    explainer = select_explainer(
+        config.explainer,
+        model=model,
+        graphs=graphs,
+        features=features,
+        task=task,
+        epochs=config.epochs,
+        lr=config.lr,
+        reg_coefs=[config.reg_size, config.reg_ent],
+        temp=config.temps,
+        sample_bias=config.sample_bias,
+    )
     explainer.yita = config.yita
     # Get evaluation methods
     auc_evaluation = AUCEvaluation(task, explanation_labels, indices)
@@ -226,6 +204,7 @@ def replication(config, extension=False, run_qual=False, results_store=True):
     for idx, s in enumerate(config.seeds):
         print(f"Run {idx} with seed {s}")
         # Set all seeds needed for reproducibility
+        random.seed(int(s))
         torch.manual_seed(s)
         torch.cuda.manual_seed(s)
         np.random.seed(s)
@@ -243,7 +222,7 @@ def replication(config, extension=False, run_qual=False, results_store=True):
 
     auc = np.mean(auc_scores)
     auc_std = np.std(auc_scores)
-    inf_time = np.mean(times) / 10
+    inf_time = np.mean(times)
 
     if results_store:
         store_results(auc, auc_std, inf_time, checkpoint, config)

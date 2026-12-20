@@ -1,0 +1,21 @@
+
+
+# Local experiment state
+__pycache__/
+*.py[cod]
+.venv/
+.idea/
+.vscode/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.env
+.ipynb_checkpoints/
+wandb/
+results/
+checkpoints/
+*.egg-info/
+build/
+dist/
+
+/outputs/
